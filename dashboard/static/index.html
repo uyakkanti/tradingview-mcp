@@ -1,0 +1,758 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>tradingview-mcp · Dashboard</title>
+<style>
+:root {
+  --page: #f9f9f7; --surface: #fcfcfb; --ink: #0b0b0b; --ink-2: #52514e;
+  --muted: #898781; --grid: #e1e0d9; --baseline: #c3c2b7; --ring: rgba(11,11,11,0.10);
+  --accent: #2a78d6; --accent-soft: rgba(42,120,214,0.10);
+  --good: #0ca30c; --good-text: #006300; --good-soft: rgba(12,163,12,0.10);
+  --warn: #fab219; --warn-soft: rgba(250,178,25,0.14);
+  --crit: #d03b3b; --crit-text: #b32424; --crit-soft: rgba(208,59,59,0.09);
+  --neutral-chip: #eceae4;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --page: #0d0d0d; --surface: #1a1a19; --ink: #ffffff; --ink-2: #c3c2b7;
+  --muted: #898781; --grid: #2c2c2a; --baseline: #383835; --ring: rgba(255,255,255,0.10);
+  --accent: #3987e5; --accent-soft: rgba(57,135,229,0.16);
+  --good: #0ca30c; --good-text: #0ca30c; --good-soft: rgba(12,163,12,0.14);
+  --warn: #fab219; --warn-soft: rgba(250,178,25,0.12);
+  --crit: #d03b3b; --crit-text: #e66767; --crit-soft: rgba(208,59,59,0.14);
+  --neutral-chip: #2c2c2a;
+}}
+:root[data-theme="dark"] {
+  --page: #0d0d0d; --surface: #1a1a19; --ink: #ffffff; --ink-2: #c3c2b7;
+  --muted: #898781; --grid: #2c2c2a; --baseline: #383835; --ring: rgba(255,255,255,0.10);
+  --accent: #3987e5; --accent-soft: rgba(57,135,229,0.16);
+  --good: #0ca30c; --good-text: #0ca30c; --good-soft: rgba(12,163,12,0.14);
+  --warn: #fab219; --warn-soft: rgba(250,178,25,0.12);
+  --crit: #d03b3b; --crit-text: #e66767; --crit-soft: rgba(208,59,59,0.14);
+  --neutral-chip: #2c2c2a;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--ink);
+  font: 14px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+.wrap { max-width: 1180px; margin: 0 auto; padding: 22px 20px 60px; }
+button { font: inherit; cursor: pointer; }
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+.eyebrow { font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+
+/* header */
+header { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+header h1 { font-size: 20px; margin: 0; }
+header .sub { color: var(--muted); font-size: 12px; }
+#themeToggle { background: var(--surface); color: var(--ink-2); border: 1px solid var(--ring);
+  border-radius: 8px; padding: 5px 12px; }
+
+/* snapshot strip */
+.snapstrip { display: flex; gap: 8px; overflow-x: auto; padding: 12px 0 4px; }
+.snap { flex: none; background: var(--surface); border: 1px solid var(--ring); border-radius: 8px;
+  padding: 7px 12px; min-width: 110px; }
+.snap .s { font-size: 11px; color: var(--muted); font-weight: 600; }
+.snap .p { font-weight: 650; font-variant-numeric: tabular-nums; }
+.snap .c { font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.up { color: var(--good-text); } .down { color: var(--crit-text); }
+
+/* ticker bar */
+.tickerbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 14px 0 18px;
+  background: var(--surface); border: 1px solid var(--ring); border-radius: 10px; padding: 10px 12px; }
+.tickerbar input[type=text] { font: inherit; background: var(--page); color: var(--ink);
+  border: 1px solid var(--ring); border-radius: 8px; padding: 7px 12px; width: 220px; text-transform: uppercase; }
+.tickerbar input:focus, button:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.btn { background: var(--accent); color: #fff; border: 0; border-radius: 8px; padding: 8px 16px; font-weight: 600; }
+.btn.ghost { background: transparent; color: var(--ink-2); border: 1px solid var(--ring); font-weight: 500; }
+select { font: inherit; background: var(--page); color: var(--ink); border: 1px solid var(--ring);
+  border-radius: 8px; padding: 6px 8px; }
+.tchip { display: inline-flex; align-items: center; gap: 7px; background: var(--accent-soft);
+  color: var(--ink); border-radius: 999px; padding: 4px 6px 4px 12px; font-weight: 600; font-size: 13px; }
+.tchip button { background: none; border: 0; color: var(--ink-2); font-size: 15px; line-height: 1;
+  padding: 2px 6px; border-radius: 50%; }
+.tchip button:hover { color: var(--crit); }
+.hint { color: var(--muted); font-size: 12px; }
+
+/* cards */
+.cards { display: flex; flex-direction: column; gap: 16px; }
+.card { background: var(--surface); border: 1px solid var(--ring); border-radius: 12px; padding: 16px 18px; }
+.card .headrow { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 14px; }
+.card h2 { margin: 0; font-size: 18px; }
+.card .px { font-size: 22px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.card .chg { font-weight: 600; font-size: 13px; font-variant-numeric: tabular-nums; }
+.card .meta { color: var(--muted); font-size: 12px; margin-left: auto; }
+.chip { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600;
+  border-radius: 999px; padding: 2px 10px; }
+.chip .dot { width: 7px; height: 7px; border-radius: 50%; }
+.chip.bull { background: var(--good-soft); color: var(--good-text); } .chip.bull .dot { background: var(--good); }
+.chip.bear { background: var(--crit-soft); color: var(--crit-text); } .chip.bear .dot { background: var(--crit); }
+.chip.neut { background: var(--neutral-chip); color: var(--ink-2); } .chip.neut .dot { background: var(--muted); }
+
+.tabs { display: flex; gap: 4px; margin: 14px 0 12px; border-bottom: 1px solid var(--grid); }
+.tabs button { background: none; border: 0; border-bottom: 2px solid transparent; color: var(--ink-2);
+  padding: 6px 12px; font-weight: 600; font-size: 13px; }
+.tabs button[aria-selected=true] { color: var(--ink); border-bottom-color: var(--accent); }
+.tabpane { display: none; } .tabpane.active { display: block; }
+
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+@media (max-width: 820px) { .cols { grid-template-columns: 1fr; } }
+
+/* stat mini-tiles */
+.minis { display: grid; grid-template-columns: repeat(auto-fit, minmax(108px, 1fr)); gap: 8px; margin-bottom: 14px; }
+.mini { border: 1px solid var(--ring); border-radius: 8px; padding: 8px 10px; }
+.mini .v { font-size: 17px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.mini .d { font-size: 11px; color: var(--muted); }
+
+/* gauges */
+.gauge { margin-bottom: 12px; }
+.gauge .head { display: flex; justify-content: space-between; font-size: 12.5px; margin-bottom: 4px; }
+.gauge .head .name { font-weight: 600; }
+.gauge .head .read { color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.track { position: relative; height: 10px; border-radius: 5px; background: var(--neutral-chip); }
+.zone { position: absolute; top: 0; bottom: 0; }
+.zone.lo { border-radius: 5px 0 0 5px; background: var(--good-soft); }
+.zone.hi { border-radius: 0 5px 5px 0; background: var(--crit-soft); }
+.needle { position: absolute; top: 50%; transform: translate(-50%,-50%); width: 12px; height: 12px;
+  border-radius: 50%; background: var(--accent); border: 2px solid var(--surface); box-shadow: 0 0 0 1px var(--ring); }
+
+/* levels */
+.levels { font-size: 13px; }
+.levels .row { display: flex; justify-content: space-between; padding: 4px 0; border-bottom: 1px dashed var(--grid); }
+.levels .row:last-child { border-bottom: 0; }
+.levels .val { font-variant-numeric: tabular-nums; color: var(--ink-2); }
+
+/* backtest */
+.btctrl { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
+.equity { width: 100%; height: 180px; margin-top: 6px; }
+.equity path.line { fill: none; stroke: var(--accent); stroke-width: 2; }
+.equity path.fill { fill: var(--accent-soft); stroke: none; }
+.equity line.base { stroke: var(--baseline); stroke-dasharray: 4 4; stroke-width: 1; }
+.equity text { fill: var(--muted); font-size: 10px; font-variant-numeric: tabular-nums; }
+.cmp-table { overflow-x: auto; margin-top: 12px; }
+table { border-collapse: collapse; width: 100%; min-width: 520px; font-size: 13px; }
+th, td { text-align: left; padding: 5px 10px; border-bottom: 1px solid var(--grid); }
+th { color: var(--muted); font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: .05em; }
+td.num { font-variant-numeric: tabular-nums; }
+
+/* sentiment */
+.sentmeter { position: relative; height: 12px; border-radius: 6px; margin: 10px 0 4px;
+  background: linear-gradient(90deg, var(--crit-soft), var(--neutral-chip) 50%, var(--good-soft)); }
+.sentmeter .needle { background: var(--ink); }
+.scale-labels { display: flex; justify-content: space-between; font-size: 10.5px; color: var(--muted); }
+.posts { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.posts li { display: flex; gap: 8px; align-items: baseline; font-size: 13px; }
+.posts .dot { flex: none; width: 8px; height: 8px; border-radius: 50%; position: relative; top: -1px; }
+.dot.g { background: var(--good); } .dot.r { background: var(--crit); } .dot.n { background: var(--muted); }
+.posts .meta2 { color: var(--muted); font-size: 11.5px; white-space: nowrap; }
+
+/* chart tab */
+.chartctrl { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 8px; }
+.legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 12px; color: var(--ink-2); margin: 2px 0 6px; }
+.legend .key { display: inline-flex; align-items: center; gap: 5px; }
+.legend .sw { width: 14px; height: 3px; border-radius: 2px; }
+.legend .swf { width: 12px; height: 10px; border-radius: 2px; opacity: .5; }
+.chartbox { position: relative; width: 100%; }
+.chartbox canvas { display: block; width: 100%; }
+.chartbox .overlay { position: absolute; inset: 0; }
+#charttip { position: fixed; z-index: 60; pointer-events: none; display: none;
+  background: var(--surface); color: var(--ink); border: 1px solid var(--ring);
+  box-shadow: 0 4px 14px rgba(0,0,0,.25); font-size: 12px; line-height: 1.5;
+  padding: 8px 11px; border-radius: 8px; font-variant-numeric: tabular-nums; }
+#charttip .t { color: var(--muted); }
+
+.loading { color: var(--muted); font-size: 13px; padding: 8px 0; }
+.error { color: var(--crit-text); font-size: 13px; padding: 8px 0; }
+.empty { text-align: center; color: var(--muted); padding: 60px 20px; border: 1px dashed var(--grid); border-radius: 12px; }
+footer { margin-top: 26px; font-size: 12px; color: var(--muted); }
+@media (prefers-reduced-motion: no-preference) { .needle { transition: left .25s ease; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <div class="eyebrow">tradingview-mcp · local dashboard</div>
+      <h1>Backtesting + Sentiment + Prices + Technical Analysis</h1>
+      <div class="sub" id="statusline">Backend: http://127.0.0.1:8420 · prices auto-refresh every 60s</div>
+    </div>
+    <button id="themeToggle" aria-label="Toggle color theme">◐ Theme</button>
+  </header>
+
+  <div class="snapstrip" id="snapstrip" aria-label="Market snapshot"></div>
+
+  <div class="tickerbar">
+    <input type="text" id="tickerInput" placeholder="Add ticker — AAPL, NVDA, BTC…"
+           aria-label="Ticker symbol" autocomplete="off">
+    <button class="btn" id="addBtn">Add</button>
+    <span id="chips" style="display:flex; gap:6px; flex-wrap:wrap"></span>
+    <span style="margin-left:auto; display:flex; gap:8px; align-items:center">
+      <label class="hint" for="tfSel">TA timeframe</label>
+      <select id="tfSel">
+        <option>15m</option><option>1h</option><option>4h</option>
+        <option selected>1D</option><option>1W</option>
+        <option value="1M">1M · earnings-cycle view</option>
+      </select>
+      <button class="btn ghost" id="refreshBtn">Refresh all</button>
+    </span>
+  </div>
+
+  <div class="cards" id="cards"></div>
+  <div class="empty" id="empty">Add one or more tickers above to start — stocks (AAPL, NVDA) or crypto (BTC, ETHUSDT).</div>
+
+  <footer>Data: TradingView scanner, Yahoo Finance, Reddit &amp; RSS via tradingview-mcp core services.
+    Snapshot analysis for educational use — not financial advice.</footer>
+</div>
+<div id="charttip" role="tooltip"></div>
+
+<script>
+"use strict";
+const $ = (sel, el=document) => el.querySelector(sel);
+const state = JSON.parse(localStorage.getItem("tvmcp-dash") || '{"tickers":[],"tf":"1D"}');
+const save = () => localStorage.setItem("tvmcp-dash", JSON.stringify(state));
+
+/* theme toggle */
+$("#themeToggle").onclick = () => {
+  const cur = document.documentElement.dataset.theme ||
+    (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+  document.documentElement.dataset.theme = cur === "dark" ? "light" : "dark";
+};
+
+async function getJSON(url) {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error("HTTP " + r.status);
+  const j = await r.json();
+  if (j && j.error) throw new Error(j.error);
+  return j;
+}
+const fmt = (n, d=2) => n == null ? "—" : Number(n).toLocaleString("en-US",
+  { minimumFractionDigits: d, maximumFractionDigits: d });
+const pctCls = n => n > 0 ? "up" : n < 0 ? "down" : "";
+const pctTxt = n => n == null ? "—" : (n > 0 ? "+" : "") + fmt(n) + "%";
+const esc = s => String(s ?? "").replace(/[&<>"']/g,
+  c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+/* ── market snapshot strip ── */
+async function loadSnapshot() {
+  try {
+    const snap = await getJSON("/api/snapshot");
+    const items = [...(snap.indices||[]), ...(snap.etfs||[]), ...(snap.crypto||[])];
+    $("#snapstrip").innerHTML = items.map(q => `
+      <div class="snap">
+        <div class="s">${esc(q.symbol)}</div>
+        <div class="p">${fmt(q.price)}</div>
+        <div class="c ${pctCls(q.change_pct)}">${pctTxt(q.change_pct)}</div>
+      </div>`).join("");
+  } catch (e) {
+    $("#snapstrip").innerHTML = `<span class="error">Snapshot unavailable: ${esc(e.message)}</span>`;
+  }
+}
+
+/* ── ticker management ── */
+function renderChips() {
+  $("#chips").innerHTML = state.tickers.map(t => `
+    <span class="tchip">${esc(t)}<button aria-label="Remove ${esc(t)}" data-rm="${esc(t)}">×</button></span>`).join("");
+  $("#empty").style.display = state.tickers.length ? "none" : "block";
+}
+$("#chips").onclick = e => {
+  const t = e.target.dataset.rm;
+  if (!t) return;
+  state.tickers = state.tickers.filter(x => x !== t);
+  save(); renderChips();
+  const card = document.getElementById("card-" + t);
+  if (card) card.remove();
+};
+function addTicker(raw) {
+  const t = raw.trim().toUpperCase();
+  if (!t || state.tickers.includes(t)) return;
+  state.tickers.push(t); save(); renderChips();
+  buildCard(t);
+}
+$("#addBtn").onclick = () => { addTicker($("#tickerInput").value); $("#tickerInput").value = ""; };
+$("#tickerInput").onkeydown = e => {
+  if (e.key === "Enter") { $("#tickerInput").value.split(",").forEach(addTicker); $("#tickerInput").value = ""; }
+};
+$("#tfSel").value = state.tf;
+$("#tfSel").onchange = () => { state.tf = $("#tfSel").value; save();
+  state.tickers.forEach(t => loadOverview(t)); };
+$("#refreshBtn").onclick = () => { loadSnapshot(); state.tickers.forEach(t => { loadPrice(t); loadOverview(t); }); };
+
+/* ── card skeleton ── */
+function buildCard(t) {
+  const card = document.createElement("section");
+  card.className = "card"; card.id = "card-" + t;
+  card.innerHTML = `
+    <div class="headrow">
+      <h2>${esc(t)}</h2>
+      <span class="px" id="px-${t}">…</span>
+      <span class="chg" id="chg-${t}"></span>
+      <span id="trendchips-${t}"></span>
+      <span class="meta" id="meta-${t}"></span>
+    </div>
+    <div class="tabs" role="tablist">
+      <button role="tab" aria-selected="true" data-tab="overview">Overview</button>
+      <button role="tab" aria-selected="false" data-tab="chart">Chart</button>
+      <button role="tab" aria-selected="false" data-tab="backtest">Backtest</button>
+      <button role="tab" aria-selected="false" data-tab="sentiment">Sentiment &amp; News</button>
+    </div>
+    <div class="tabpane active" data-pane="overview"><div class="loading">Loading technical analysis…</div></div>
+    <div class="tabpane" data-pane="chart">
+      <div class="chartctrl">
+        <label class="hint">Period</label>
+        <select id="chper-${t}">
+          <option>3mo</option><option>6mo</option><option selected>1y</option><option>2y</option><option>5y</option>
+        </select>
+        <label class="hint">Bars</label>
+        <select id="chint-${t}">
+          <option value="1d" selected>Daily</option><option value="1wk">Weekly</option><option value="1h">Hourly</option>
+        </select>
+        <button class="btn ghost" data-chload="${esc(t)}">Reload</button>
+      </div>
+      <div id="chout-${t}"><div class="hint">Loads on first open.</div></div>
+    </div>
+    <div class="tabpane" data-pane="backtest">
+      <div class="btctrl">
+        <label class="hint">Strategy</label>
+        <select id="strat-${t}">
+          <option value="supertrend">Supertrend</option><option value="rsi">RSI reversion</option>
+          <option value="bollinger">Bollinger</option><option value="macd">MACD cross</option>
+          <option value="ema_cross">EMA 20/50 cross</option><option value="donchian">Donchian breakout</option>
+        </select>
+        <label class="hint">Period</label>
+        <select id="btper-${t}">
+          <option>3mo</option><option>6mo</option><option selected>1y</option><option>2y</option>
+        </select>
+        <button class="btn" data-run="${esc(t)}">Run backtest</button>
+        <button class="btn ghost" data-cmp="${esc(t)}">Compare all 6</button>
+      </div>
+      <div id="btout-${t}"><div class="hint">Pick a strategy and run — includes commission + slippage simulation.</div></div>
+    </div>
+    <div class="tabpane" data-pane="sentiment"><div class="hint" id="sentout-${t}">Loads on first open.</div></div>`;
+  $("#cards").appendChild(card);
+
+  card.querySelector(".tabs").onclick = e => {
+    const tab = e.target.dataset.tab;
+    if (!tab) return;
+    card.querySelectorAll("[role=tab]").forEach(b => b.setAttribute("aria-selected", b.dataset.tab === tab));
+    card.querySelectorAll(".tabpane").forEach(p => p.classList.toggle("active", p.dataset.pane === tab));
+    if (tab === "sentiment" && !card.dataset.sentLoaded) { card.dataset.sentLoaded = "1"; loadSentiment(t); }
+    if (tab === "chart" && !card.dataset.chartLoaded) { card.dataset.chartLoaded = "1"; loadChart(t); }
+  };
+  card.querySelector(`[data-run]`).onclick = () => runBacktest(t);
+  card.querySelector(`[data-cmp]`).onclick = () => runCompare(t);
+  card.querySelector(`[data-chload]`).onclick = () => loadChart(t);
+  $("#chper-" + CSS.escape(t)).onchange = () => loadChart(t);
+  $("#chint-" + CSS.escape(t)).onchange = () => loadChart(t);
+
+  loadPrice(t); loadOverview(t);
+}
+
+/* ── price ── */
+async function loadPrice(t) {
+  try {
+    const [q] = await getJSON("/api/prices?symbols=" + encodeURIComponent(t));
+    if (q.error) throw new Error(q.error);
+    $("#px-" + CSS.escape(t)).textContent = "$" + fmt(q.price);
+    const chg = $("#chg-" + CSS.escape(t));
+    chg.textContent = pctTxt(q.change_pct); chg.className = "chg " + pctCls(q.change_pct);
+  } catch (e) { $("#px-" + CSS.escape(t)).textContent = "price n/a"; }
+}
+
+/* ── overview (TA) ── */
+function gauge(name, read, value, zones, labels) {
+  return `<div class="gauge">
+    <div class="head"><span class="name">${name}</span><span class="read">${read}</span></div>
+    <div class="track">${zones}<div class="needle" style="left:${Math.max(1,Math.min(99,value))}%"></div></div>
+    <div class="scale-labels">${labels.map(l => `<span>${l}</span>`).join("")}</div>
+  </div>`;
+}
+async function loadOverview(t) {
+  const pane = $(`#card-${CSS.escape(t)} [data-pane=overview]`);
+  if (!pane) return;
+  pane.innerHTML = `<div class="loading">Loading technical analysis (${esc(state.tf)})…</div>`;
+  try {
+    const a = await getJSON(`/api/analysis?symbol=${encodeURIComponent(t)}&timeframe=${encodeURIComponent(state.tf)}`);
+    const sr = a.support_resistance || {}, rsi = a.rsi || {}, st = a.stochastic || {},
+          adx = a.adx || {}, macd = a.macd || {}, ms = a.market_structure || {}, bb = a.bollinger_bands || {};
+    $("#meta-" + CSS.escape(t)).textContent =
+      (a.resolved_exchange || "") + " · " + state.tf + " · score " + (a.stock_score ?? "—");
+    const trendCls = ms.trend === "Bullish" ? "bull" : ms.trend === "Bearish" ? "bear" : "neut";
+    $("#trendchips-" + CSS.escape(t)).innerHTML =
+      `<span class="chip ${trendCls}"><span class="dot"></span>${esc(a.trend_state || ms.trend || "n/a")}</span>
+       <span class="chip ${macd.crossover === "Bullish" ? "bull" : macd.crossover === "Bearish" ? "bear" : "neut"}">
+         <span class="dot"></span>MACD ${esc(macd.crossover || "—")}</span>`;
+    pane.innerHTML = `
+      <div class="minis">
+        <div class="mini"><div class="eyebrow">RSI</div><div class="v">${fmt(rsi.value,1)}</div><div class="d">${esc(rsi.signal||"")} · ${esc(rsi.direction||"")}</div></div>
+        <div class="mini"><div class="eyebrow">Stoch %K</div><div class="v">${fmt(st.k,1)}</div><div class="d">${esc(st.signal||"")}</div></div>
+        <div class="mini"><div class="eyebrow">ADX</div><div class="v">${fmt(adx.value,1)}</div><div class="d">${esc(adx.trend_strength||"")}</div></div>
+        <div class="mini"><div class="eyebrow">MACD hist</div><div class="v">${fmt(macd.histogram)}</div><div class="d">${esc(macd.crossover||"")}</div></div>
+        <div class="mini"><div class="eyebrow">BB position</div><div class="v" style="font-size:13px">${esc(bb.position||"—")}</div><div class="d">width ${fmt(bb.width,3)}</div></div>
+        <div class="mini"><div class="eyebrow">Signal</div><div class="v" style="font-size:15px">${esc((a.market_sentiment||{}).buy_sell_signal||"—")}</div><div class="d">grade: ${esc(a.grade||"—")}</div></div>
+      </div>
+      <div class="cols">
+        <div>
+          ${gauge("RSI (14)", fmt(rsi.value,1) + " · " + esc(rsi.direction||""), rsi.value ?? 50,
+            `<div class="zone lo" style="left:0;width:30%"></div><div class="zone hi" style="left:70%;width:30%"></div>`,
+            ["0","30","70","100"])}
+          ${gauge("Stochastic %K", fmt(st.k,1) + " · " + esc(st.signal||""), st.k ?? 50,
+            `<div class="zone lo" style="left:0;width:20%"></div><div class="zone hi" style="left:80%;width:20%"></div>`,
+            ["0","20","80","100"])}
+          ${gauge("ADX", fmt(adx.value,1) + " · " + esc(adx.trend_strength||""), (adx.value ?? 0) / 60 * 100,
+            ``, ["0","25 trending","60"])}
+        </div>
+        <div class="levels" aria-label="Key levels">
+          <div class="row"><span>Resistance 3</span><span class="val">${fmt(sr.resistance_3)}</span></div>
+          <div class="row"><span>Resistance 2</span><span class="val">${fmt(sr.resistance_2)}</span></div>
+          <div class="row"><span>Resistance 1</span><span class="val">${fmt(sr.resistance_1)}</span></div>
+          <div class="row"><strong>Pivot</strong><span class="val"><strong>${fmt(sr.pivot)}</strong></span></div>
+          <div class="row"><span>Support 1</span><span class="val">${fmt(sr.support_1)}</span></div>
+          <div class="row"><span>Support 2</span><span class="val">${fmt(sr.support_2)}</span></div>
+          <div class="row"><span>Support 3</span><span class="val">${fmt(sr.support_3)}</span></div>
+          <div class="row"><span>Nearest support / resistance</span>
+            <span class="val">${fmt(sr.nearest_support)} / ${fmt(sr.nearest_resistance)}</span></div>
+        </div>
+      </div>`;
+  } catch (e) {
+    pane.innerHTML = `<div class="error">Analysis failed: ${esc(e.message)}</div>`;
+  }
+}
+
+/* ── backtest ── */
+function equitySVG(curve, initial) {
+  if (!curve || curve.length < 2) return `<div class="hint">No closed trades in this window.</div>`;
+  const W = 720, H = 180, padL = 46, padR = 8, padT = 10, padB = 18;
+  const vals = curve.map(p => p.equity);
+  const lo = Math.min(...vals, initial), hi = Math.max(...vals, initial);
+  const x = i => padL + i / (curve.length - 1) * (W - padL - padR);
+  const y = v => padT + (1 - (v - lo) / ((hi - lo) || 1)) * (H - padT - padB);
+  const pts = curve.map((p, i) => `${x(i).toFixed(1)},${y(p.equity).toFixed(1)}`);
+  const line = "M" + pts.join(" L");
+  const fill = line + ` L${x(curve.length-1).toFixed(1)},${H-padB} L${padL},${H-padB} Z`;
+  const last = curve[curve.length - 1];
+  return `<svg class="equity" viewBox="0 0 ${W} ${H}" role="img"
+      aria-label="Equity curve from ${fmt(initial,0)} to ${fmt(last.equity,0)}">
+    <line class="base" x1="${padL}" x2="${W-padR}" y1="${y(initial)}" y2="${y(initial)}"></line>
+    <text x="2" y="${y(initial)+3}">$${fmt(initial/1000,0)}k</text>
+    ${Math.abs(y(hi) - y(initial)) > 14 ? `<text x="2" y="${y(hi)+8}">$${fmt(hi/1000,1)}k</text>` : ""}
+    ${Math.abs(y(lo) - y(initial)) > 14 ? `<text x="2" y="${y(lo)}">$${fmt(lo/1000,1)}k</text>` : ""}
+    <path class="fill" d="${fill}"></path>
+    <path class="line" d="${line}"></path>
+    <circle cx="${x(curve.length-1)}" cy="${y(last.equity)}" r="4" fill="var(--accent)"></circle>
+    <text x="${padL}" y="${H-4}">${esc(curve[1]?.date || "")}</text>
+    <text x="${W-padR}" y="${H-4}" text-anchor="end">${esc(last.date)}</text>
+  </svg>`;
+}
+async function runBacktest(t) {
+  const out = $("#btout-" + CSS.escape(t));
+  const strat = $("#strat-" + CSS.escape(t)).value, per = $("#btper-" + CSS.escape(t)).value;
+  out.innerHTML = `<div class="loading">Backtesting ${esc(strat)} on ${esc(t)} over ${esc(per)}…</div>`;
+  try {
+    const b = await getJSON(`/api/backtest?symbol=${encodeURIComponent(t)}&strategy=${strat}&period=${per}`);
+    const vs = b.vs_buy_and_hold_pct;
+    out.innerHTML = `
+      <div class="minis">
+        <div class="mini"><div class="eyebrow">Total return</div><div class="v ${pctCls(b.total_return_pct)}">${pctTxt(b.total_return_pct)}</div><div class="d">${esc(b.period)} · ${b.total_trades ?? "—"} trades</div></div>
+        <div class="mini"><div class="eyebrow">Win rate</div><div class="v">${fmt(b.win_rate_pct,1)}%</div><div class="d">PF ${fmt(b.profit_factor)}</div></div>
+        <div class="mini"><div class="eyebrow">Sharpe</div><div class="v">${fmt(b.sharpe_ratio)}</div><div class="d">Calmar ${fmt(b.calmar_ratio)}</div></div>
+        <div class="mini"><div class="eyebrow">Max drawdown</div><div class="v down">${fmt(b.max_drawdown_pct,1)}%</div><div class="d">expectancy ${fmt(b.expectancy_pct)}%</div></div>
+        <div class="mini"><div class="eyebrow">vs Buy &amp; Hold</div><div class="v ${pctCls(vs)}">${pctTxt(vs)}</div><div class="d">B&amp;H ${pctTxt(b.buy_and_hold_return_pct)}</div></div>
+      </div>
+      ${equitySVG(b.equity_curve, b.initial_capital)}
+      <div class="hint">${esc(b.strategy_label || strat)} · ${esc(b.date_from)} → ${esc(b.date_to)} ·
+        commission ${b.commission_pct}% + slippage ${b.slippage_pct}% per side</div>`;
+  } catch (e) { out.innerHTML = `<div class="error">Backtest failed: ${esc(e.message)}</div>`; }
+}
+async function runCompare(t) {
+  const out = $("#btout-" + CSS.escape(t));
+  const per = $("#btper-" + CSS.escape(t)).value;
+  out.innerHTML = `<div class="loading">Running all 6 strategies on ${esc(t)} over ${esc(per)}… (takes a few seconds)</div>`;
+  try {
+    const c = await getJSON(`/api/compare?symbol=${encodeURIComponent(t)}&period=${per}`);
+    const rows = c.ranking || c.results || [];
+    out.innerHTML = `<div class="cmp-table"><table>
+      <thead><tr><th>#</th><th>Strategy</th><th>Return</th><th>Sharpe</th><th>Win rate</th><th>Max DD</th><th>Trades</th></tr></thead>
+      <tbody>${rows.map((r, i) => `<tr>
+        <td>${i+1}</td><td>${esc(r.strategy_label || r.strategy)}</td>
+        <td class="num ${pctCls(r.total_return_pct)}">${pctTxt(r.total_return_pct)}</td>
+        <td class="num">${fmt(r.sharpe_ratio)}</td>
+        <td class="num">${fmt(r.win_rate_pct,1)}%</td>
+        <td class="num down">${fmt(r.max_drawdown_pct,1)}%</td>
+        <td class="num">${r.total_trades ?? "—"}</td></tr>`).join("")}
+      </tbody></table></div>
+      <div class="hint">Buy &amp; hold over same window: ${pctTxt(c.buy_and_hold_return_pct)}</div>`;
+  } catch (e) { out.innerHTML = `<div class="error">Comparison failed: ${esc(e.message)}</div>`; }
+}
+
+/* ── full technicals chart ── */
+const chartCache = new Map();   // ticker -> chart payload
+
+function cssVar(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
+
+async function loadChart(t) {
+  const out = $("#chout-" + CSS.escape(t));
+  const per = $("#chper-" + CSS.escape(t)).value, iv = $("#chint-" + CSS.escape(t)).value;
+  out.innerHTML = `<div class="loading">Loading ${esc(per)} of ${esc(iv)} bars for ${esc(t)}…</div>`;
+  try {
+    const d = await getJSON(`/api/chart?symbol=${encodeURIComponent(t)}&period=${per}&interval=${iv}`);
+    chartCache.set(t, d);
+    out.innerHTML = `
+      <div class="legend">
+        <span class="key"><span class="sw" style="background:var(--accent)"></span>EMA 20</span>
+        <span class="key"><span class="sw" style="background:#c98500"></span>EMA 50</span>
+        <span class="key"><span class="sw" style="background:#9085e9"></span>SMA 200</span>
+        <span class="key"><span class="swf" style="background:var(--accent)"></span>Bollinger 20·2σ</span>
+        <span class="key"><span class="sw" style="background:var(--good)"></span>/<span class="sw" style="background:var(--crit)"></span>candles &amp; MACD hist</span>
+      </div>
+      <div class="chartbox" id="chbox-${t}">
+        <canvas id="chc-${t}"></canvas>
+        <canvas class="overlay" id="cho-${t}"></canvas>
+      </div>`;
+    drawChart(t);
+    wireCrosshair(t);
+  } catch (e) { out.innerHTML = `<div class="error">Chart failed: ${esc(e.message)}</div>`; }
+}
+
+function chartGeom(t) {
+  const box = $("#chbox-" + CSS.escape(t));
+  const d = chartCache.get(t);
+  if (!box || !d) return null;
+  const W = box.clientWidth, H = 560;
+  const padL = 56, padR = 12;
+  const n = d.candles.length;
+  // panels: price (incl volume base) / RSI / MACD / date axis
+  const P = { price: [8, H * 0.52], rsi: [H * 0.55, H * 0.70], macd: [H * 0.73, H * 0.93], axis: H - 18 };
+  const bolU = d.indicators.bollinger.upper.filter(v => v != null);
+  const bolL = d.indicators.bollinger.lower.filter(v => v != null);
+  const hi = Math.max(...d.candles.map(c => c.high), ...bolU);
+  const lo = Math.min(...d.candles.map(c => c.low), ...bolL);
+  const x = i => padL + (n === 1 ? 0 : i / (n - 1) * (W - padL - padR));
+  const yP = v => P.price[0] + (1 - (v - lo) / ((hi - lo) || 1)) * (P.price[1] - P.price[0]);
+  const yR = v => P.rsi[0] + (1 - v / 100) * (P.rsi[1] - P.rsi[0]);
+  const macdVals = [...d.indicators.macd.macd, ...d.indicators.macd.signal, ...d.indicators.macd.histogram]
+    .filter(v => v != null).map(Math.abs);
+  const mAbs = Math.max(...macdVals, 1e-9);
+  const yM = v => (P.macd[0] + P.macd[1]) / 2 - (v / mAbs) * (P.macd[1] - P.macd[0]) / 2;
+  return { box, d, W, H, padL, padR, n, P, hi, lo, x, yP, yR, yM };
+}
+
+function linePath(ctx, xs, ys) {
+  ctx.beginPath();
+  let started = false;
+  for (let i = 0; i < xs.length; i++) {
+    if (ys[i] == null) { started = false; continue; }
+    if (!started) { ctx.moveTo(xs[i], ys[i]); started = true; }
+    else ctx.lineTo(xs[i], ys[i]);
+  }
+  ctx.stroke();
+}
+
+function drawChart(t) {
+  const g = chartGeom(t);
+  if (!g) return;
+  const { d, W, H, padL, padR, n, P, x, yP, yR, yM } = g;
+  const dpr = window.devicePixelRatio || 1;
+  const cv = $("#chc-" + CSS.escape(t));
+  cv.width = W * dpr; cv.height = H * dpr;
+  cv.style.height = H + "px";
+  const ov = $("#cho-" + CSS.escape(t));
+  ov.width = W * dpr; ov.height = H * dpr; ov.style.height = H + "px";
+  const ctx = cv.getContext("2d");
+  ctx.scale(dpr, dpr);
+  const ink2 = cssVar("--ink-2"), muted = cssVar("--muted"), grid = cssVar("--grid"),
+        accent = cssVar("--accent"), good = cssVar("--good"), crit = cssVar("--crit");
+  const C = d.candles, I = d.indicators;
+  const xs = C.map((_, i) => x(i));
+  ctx.font = "10px system-ui"; ctx.fillStyle = muted;
+
+  /* price gridlines + labels */
+  const ticks = 5;
+  for (let k = 0; k <= ticks; k++) {
+    const v = g.lo + (g.hi - g.lo) * k / ticks, y = yP(v);
+    ctx.strokeStyle = grid; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
+    ctx.fillText(v >= 1000 ? (v/1000).toFixed(1) + "k" : v.toFixed(v < 10 ? 2 : 1), 4, y + 3);
+  }
+  /* date labels */
+  for (let k = 0; k < 6; k++) {
+    const i = Math.min(n - 1, Math.round(k * (n - 1) / 5));
+    ctx.fillText(String(C[i].date).slice(0, 10), Math.min(xs[i], W - 62), g.P.axis + 12);
+  }
+
+  /* bollinger fill */
+  ctx.beginPath();
+  let st = false;
+  for (let i = 0; i < n; i++) if (I.bollinger.upper[i] != null) {
+    st ? ctx.lineTo(xs[i], yP(I.bollinger.upper[i])) : ctx.moveTo(xs[i], yP(I.bollinger.upper[i])); st = true; }
+  for (let i = n - 1; i >= 0; i--) if (I.bollinger.lower[i] != null) ctx.lineTo(xs[i], yP(I.bollinger.lower[i]));
+  ctx.closePath();
+  ctx.fillStyle = accent; ctx.globalAlpha = 0.08; ctx.fill(); ctx.globalAlpha = 1;
+
+  /* volume bars (base of price panel) */
+  const vMax = Math.max(...C.map(c => c.volume || 0), 1);
+  const vBase = P.price[1], vH = (P.price[1] - P.price[0]) * 0.14;
+  const bw = Math.max(1, (W - padL - padR) / n * 0.6);
+  ctx.globalAlpha = 0.3;
+  for (let i = 0; i < n; i++) {
+    ctx.fillStyle = C[i].close >= C[i].open ? good : crit;
+    const h = (C[i].volume || 0) / vMax * vH;
+    ctx.fillRect(xs[i] - bw / 2, vBase - h, bw, h);
+  }
+  ctx.globalAlpha = 1;
+
+  /* candles */
+  for (let i = 0; i < n; i++) {
+    const c = C[i], up = c.close >= c.open, col = up ? good : crit;
+    ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(xs[i], yP(c.high)); ctx.lineTo(xs[i], yP(c.low)); ctx.stroke();
+    const yo = yP(c.open), yc = yP(c.close);
+    ctx.fillRect(xs[i] - bw / 2, Math.min(yo, yc), bw, Math.max(1, Math.abs(yc - yo)));
+  }
+
+  /* MAs */
+  ctx.lineWidth = 1.6;
+  ctx.strokeStyle = accent;   linePath(ctx, xs, I.ema20.map(v => v == null ? null : yP(v)));
+  ctx.strokeStyle = "#c98500"; linePath(ctx, xs, I.ema50.map(v => v == null ? null : yP(v)));
+  ctx.strokeStyle = "#9085e9"; linePath(ctx, xs, I.sma200.map(v => v == null ? null : yP(v)));
+
+  /* RSI panel */
+  ctx.fillStyle = crit; ctx.globalAlpha = 0.07;
+  ctx.fillRect(padL, yR(100), W - padL - padR, yR(70) - yR(100));
+  ctx.fillStyle = good;
+  ctx.fillRect(padL, yR(30), W - padL - padR, yR(0) - yR(30));
+  ctx.globalAlpha = 1;
+  ctx.strokeStyle = grid; ctx.setLineDash([3, 3]);
+  [30, 70].forEach(v => { ctx.beginPath(); ctx.moveTo(padL, yR(v)); ctx.lineTo(W - padR, yR(v)); ctx.stroke(); });
+  ctx.setLineDash([]);
+  ctx.fillStyle = muted;
+  ctx.fillText("RSI 14", 4, yR(100) + 8); ctx.fillText("70", 40, yR(70) + 3); ctx.fillText("30", 40, yR(30) + 3);
+  ctx.strokeStyle = accent; ctx.lineWidth = 1.4;
+  linePath(ctx, xs, I.rsi.map(v => v == null ? null : yR(v)));
+
+  /* MACD panel */
+  ctx.strokeStyle = grid;
+  ctx.beginPath(); ctx.moveTo(padL, yM(0)); ctx.lineTo(W - padR, yM(0)); ctx.stroke();
+  ctx.fillStyle = muted; ctx.fillText("MACD 12·26·9", 4, P.macd[0] + 8);
+  ctx.globalAlpha = 0.45;
+  for (let i = 0; i < n; i++) {
+    const h = I.macd.histogram[i];
+    if (h == null) continue;
+    ctx.fillStyle = h >= 0 ? good : crit;
+    ctx.fillRect(xs[i] - bw / 2, Math.min(yM(0), yM(h)), bw, Math.abs(yM(h) - yM(0)) || 1);
+  }
+  ctx.globalAlpha = 1; ctx.lineWidth = 1.4;
+  ctx.strokeStyle = accent;   linePath(ctx, xs, I.macd.macd.map(v => v == null ? null : yM(v)));
+  ctx.strokeStyle = "#c98500"; linePath(ctx, xs, I.macd.signal.map(v => v == null ? null : yM(v)));
+}
+
+function wireCrosshair(t) {
+  const g0 = chartGeom(t);
+  if (!g0) return;
+  const ov = $("#cho-" + CSS.escape(t));
+  const tip = $("#charttip");
+  ov.onmousemove = ev => {
+    const g = chartGeom(t);
+    const rect = ov.getBoundingClientRect();
+    const mx = ev.clientX - rect.left;
+    const i = Math.max(0, Math.min(g.n - 1,
+      Math.round((mx - g.padL) / ((g.W - g.padL - g.padR) / (g.n - 1)))));
+    const dpr = window.devicePixelRatio || 1;
+    const c = ov.getContext("2d");
+    c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    c.clearRect(0, 0, g.W, g.H);
+    c.strokeStyle = cssVar("--baseline"); c.setLineDash([4, 4]);
+    c.beginPath(); c.moveTo(g.x(i), 8); c.lineTo(g.x(i), g.P.axis); c.stroke();
+    c.setLineDash([]);
+    const C = g.d.candles[i], I = g.d.indicators;
+    const f = (v, dd=2) => v == null ? "—" : fmt(v, dd);
+    tip.innerHTML = `<span class="t">${esc(String(C.date).slice(0,10))}</span><br>
+      O ${f(C.open)} H ${f(C.high)} L ${f(C.low)} C <strong>${f(C.close)}</strong><br>
+      EMA20 ${f(I.ema20[i])} · EMA50 ${f(I.ema50[i])} · SMA200 ${f(I.sma200[i])}<br>
+      BB ${f(I.bollinger.lower[i])} – ${f(I.bollinger.upper[i])}<br>
+      RSI ${f(I.rsi[i],1)} · MACD ${f(I.macd.macd[i])} / sig ${f(I.macd.signal[i])} · hist ${f(I.macd.histogram[i])}`;
+    tip.style.display = "block";
+    const tw = tip.offsetWidth;
+    let tx = ev.clientX + 16;
+    if (tx + tw > window.innerWidth - 8) tx = ev.clientX - tw - 16;
+    tip.style.left = tx + "px";
+    tip.style.top = Math.min(ev.clientY + 16, window.innerHeight - tip.offsetHeight - 8) + "px";
+  };
+  ov.onmouseleave = () => {
+    tip.style.display = "none";
+    const dpr = window.devicePixelRatio || 1;
+    const c = ov.getContext("2d");
+    c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    c.clearRect(0, 0, ov.width, ov.height);
+  };
+}
+
+/* redraw charts on resize / theme change */
+let rsz;
+window.addEventListener("resize", () => { clearTimeout(rsz); rsz = setTimeout(() =>
+  [...chartCache.keys()].forEach(drawChart), 150); });
+$("#themeToggle").addEventListener("click", () => setTimeout(() =>
+  [...chartCache.keys()].forEach(drawChart), 30));
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () =>
+  setTimeout(() => [...chartCache.keys()].forEach(drawChart), 30));
+
+/* ── sentiment & news ── */
+async function loadSentiment(t) {
+  const out = $("#sentout-" + CSS.escape(t));
+  out.innerHTML = `<div class="loading">Fetching Reddit sentiment + news for ${esc(t)}…</div>`;
+  try {
+    const [s, news] = await Promise.all([
+      getJSON("/api/sentiment?symbol=" + encodeURIComponent(t)).catch(e => ({ error: e.message })),
+      getJSON("/api/news?symbol=" + encodeURIComponent(t)).catch(() => []),
+    ]);
+    let sentHTML;
+    if (s.error) {
+      sentHTML = `<div class="error">Sentiment unavailable: ${esc(s.error)}</div>`;
+    } else {
+      const score = s.sentiment_score ?? 0;
+      const cls = score > 0.1 ? "bull" : score < -0.1 ? "bear" : "neut";
+      sentHTML = `
+        <span class="chip ${cls}"><span class="dot"></span>${esc(s.sentiment_label || s.label || "neutral")}</span>
+        <span class="hint">score ${fmt(score)} · ${s.posts_analyzed ?? (s.top_posts||[]).length} posts</span>
+        <div class="sentmeter"><div class="needle" style="left:${(score + 1) / 2 * 100}%"></div></div>
+        <div class="scale-labels"><span>−1 bearish</span><span>0</span><span>+1 bullish</span></div>
+        <ul class="posts">${(s.top_posts || []).slice(0, 5).map(p => `
+          <li><span class="dot ${p.sentiment === "bullish" ? "g" : p.sentiment === "bearish" ? "r" : "n"}"></span>
+            <a href="${esc(p.url)}" target="_blank" rel="noopener">${esc(p.title)}</a>
+            <span class="meta2">${esc(p.subreddit || "")} · ▲${p.upvotes ?? 0}</span></li>`).join("")}
+        </ul>`;
+    }
+    const newsHTML = (Array.isArray(news) && news.length && !news[0].error)
+      ? `<ul class="posts">${news.slice(0, 6).map(n => `
+          <li><span class="dot n"></span><a href="${esc(n.url)}" target="_blank" rel="noopener">${esc(n.title)}</a>
+            <span class="meta2">${esc(n.source || "")}</span></li>`).join("")}</ul>`
+      : `<div class="hint">No headlines available right now.</div>`;
+    out.innerHTML = `<div class="cols">
+      <div><div class="eyebrow" style="margin-bottom:6px">Reddit sentiment</div>${sentHTML}</div>
+      <div><div class="eyebrow" style="margin-bottom:6px">Headlines</div>${newsHTML}</div>
+    </div>`;
+  } catch (e) { out.innerHTML = `<div class="error">${esc(e.message)}</div>`; }
+}
+
+/* ── boot ── */
+const urlTickers = new URLSearchParams(location.search).get("tickers");
+if (urlTickers) {
+  urlTickers.split(",").map(s => s.trim().toUpperCase()).filter(Boolean)
+    .forEach(t => { if (!state.tickers.includes(t)) state.tickers.push(t); });
+  save();
+}
+renderChips();
+state.tickers.forEach(buildCard);
+/* deep link: ?tab=backtest|sentiment (&run=1 to auto-run backtests) */
+const urlTab = new URLSearchParams(location.search).get("tab");
+if (urlTab) {
+  document.querySelectorAll(`.tabs [data-tab="${CSS.escape(urlTab)}"]`).forEach(b => b.click());
+  if (urlTab === "backtest" && new URLSearchParams(location.search).get("run"))
+    state.tickers.forEach(runBacktest);
+}
+loadSnapshot();
+setInterval(() => { state.tickers.forEach(loadPrice); }, 60_000);
+setInterval(loadSnapshot, 120_000);
+</script>
+</body>
+</html>
